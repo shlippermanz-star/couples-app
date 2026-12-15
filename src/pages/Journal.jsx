@@ -8,7 +8,7 @@ export default function Journal() {
   const { openEntry, openAdd, version } = useApp()
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') || 'dates'
-  const [entries, setEntries] = useState([]), [photos, setPhotos] = useState([]), [urls, setUrls] = useState({}), [big, setBig] = useState(null)
+  const [q, setQ] = useState(''), [entries, setEntries] = useState([]), [photos, setPhotos] = useState([]), [urls, setUrls] = useState({}), [big, setBig] = useState(null)
   useEffect(() => { (async () => {
     const [e, p] = await Promise.all([
       supabase.from('entries').select('*,photos(path)').order('happened_on', { ascending: false }),
@@ -19,7 +19,8 @@ export default function Journal() {
   })() }, [version])
 
   const kind = tab === 'dates' ? 'date' : 'memory'
-  const list = entries.filter(x => x.kind === kind)
+  const term = q.trim().toLowerCase()
+  const list = entries.filter(x => x.kind === kind && (!term || [x.title, x.place, x.notes].some(v => v?.toLowerCase().includes(term))))
   const day = p => (p.taken_on || p.created_at).slice(0, 10)
   const year = new Date().getFullYear()
   const byYear = {}; photos.filter(p => day(p).slice(5) === todayMD()).forEach(p => (byYear[day(p).slice(0, 4)] ||= []).push(p))
@@ -34,6 +35,7 @@ export default function Journal() {
       <div className="tabs">{['dates', 'memories', 'photos'].map(t =>
         <button key={t} className={t === tab ? 'on' : ''} onClick={() => setParams({ tab: t })}>{t}</button>)}</div>
 
+      {tab !== 'photos' && entries.length > 3 && <input className="search" type="search" placeholder={`Search ${tab}`} value={q} onChange={e => setQ(e.target.value)} />}
       {tab !== 'photos' && <div className="stagger" key={tab}>{list.length ? list.map(x => {
         const m = x.happened_on.slice(0, 7), head = m !== lastMonth; lastMonth = m
         return <div key={x.id}>{head && <div className="sec">{fmt(x.happened_on, { month: 'long', year: 'numeric' })}</div>}
@@ -43,7 +45,7 @@ export default function Journal() {
               <div className="m"><span>{fmt(x.happened_on)}{x.place ? ` · ${x.place}` : ''}</span><b>{stars(x.rating)}</b></div>
               {x.notes && <p className="notes clamp">{x.notes}</p>}</div>
           </button></div>
-      }) : <button className="emptyline big" onClick={() => openAdd({ kind })}>No {tab} yet. <u>Add your first {kind}</u></button>}</div>}
+      }) : term ? <p className="emptyline">Nothing matches “{q}”.</p> : <button className="emptyline big" onClick={() => openAdd({ kind })}>No {tab} yet. <u>Add your first {kind}</u></button>}</div>}
 
       {tab === 'photos' && <>
         {Object.keys(byYear).length ? Object.keys(byYear).sort().reverse().map(y => (

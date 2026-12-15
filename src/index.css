@@ -12,7 +12,8 @@ h1{font:400 34px/1.1 var(--display)}h4{font:400 19px/1.2 var(--display)}h5{font:
 .app{max-width:520px;margin:0 auto;min-height:100dvh;position:relative;z-index:1}
 .page{padding:calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 120px)}
 /* motion */
-.route{animation:route .45s var(--ease) both}
+/* 'backwards' (not 'both') so the page stops being a layer once it has faded in, letting full-screen overlays cover the bottom bar */
+.route{animation:route .45s var(--ease) backwards}
 @keyframes route{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .stagger>*{animation:rise .6s var(--ease) both}
 .stagger>*:nth-child(2){animation-delay:.05s}.stagger>*:nth-child(3){animation-delay:.1s}.stagger>*:nth-child(4){animation-delay:.15s}.stagger>*:nth-child(5){animation-delay:.2s}.stagger>*:nth-child(6){animation-delay:.25s}.stagger>*:nth-child(7){animation-delay:.3s}.stagger>*:nth-child(n+8){animation-delay:.35s}
@@ -206,3 +207,22 @@ input[type=date]{min-height:44px;-webkit-appearance:none}
 .sugg{position:absolute;left:0;right:0;top:100%;z-index:10;background:var(--bg-deep);border:1px solid var(--brass);border-top:0;max-height:220px;overflow:auto;animation:fade .2s}
 .sugg button{display:block;width:100%;padding:11px 12px;font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink);border-bottom:1px solid var(--line-soft)}
 .sugg button:hover{background:var(--panel)}
+/* year recap story */
+.recap{position:fixed;inset:0;z-index:3500;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;animation:fade .4s;max-width:520px;margin:0 auto;cursor:pointer}
+.bars{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:64px;display:flex;gap:4px;z-index:3}
+.bars i{flex:1;height:2px;background:#C9B27A33;position:relative;overflow:hidden}.bars i.done{background:var(--brass)}
+.bars i.now::after{content:"";position:absolute;inset:0;background:var(--brass);animation:bar 5s linear forwards;transform-origin:left}
+@keyframes bar{from{transform:scaleX(0)}}
+.rbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;animation:kb 12s ease-in-out both}
+.rslide{position:relative;z-index:2;text-align:center;padding:0 28px;animation:rise .7s var(--ease) both}
+.rslide small{letter-spacing:.3em;color:var(--brass)}
+.rslide h2{font:400 96px/1 var(--display);color:var(--ink);margin:18px 0;animation:zoomin .8s .1s var(--ease) both}
+.rslide h2.sm{font-size:44px;line-height:1.1}
+.rslide p{font:italic 400 19px/1.5 var(--display);color:var(--brass-hi);animation:rise .8s .35s var(--ease) both}
+.rprev{position:absolute;left:0;top:0;bottom:0;width:30%;z-index:2}
+.yearbtn{display:block;width:100%;margin:26px 0 0;border:1px solid var(--brass);color:var(--brass);padding:16px 22px;font:400 22px var(--display);text-align:center;animation:rise 1s .9s var(--ease) both;background:linear-gradient(120deg,transparent 30%,#C9B27A18 50%,transparent 70%) -200% 0/200% 100% no-repeat}
+.yearbtn{animation:rise 1s .9s var(--ease) both,sheen 5s 2s ease-in-out infinite}
+@keyframes sheen{0%,60%{background-position:-200% 0}100%{background-position:200% 0}}
+.yearbtn small{display:block;color:var(--muted);margin-bottom:4px}
+.search{margin-top:14px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px}
+.note-row{padding:12px 0;border-bottom:1px solid var(--line-soft)}.note-row p{font:400 17px/1.5 var(--display);margin-top:4px}

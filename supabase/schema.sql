@@ -99,3 +99,6 @@ create policy "members all notes" on notes for all using (is_member()) with chec
 -- Only signed-in members may call is_member()
 revoke execute on function public.is_member() from public, anon;
 grant execute on function public.is_member() to authenticated;
+
+-- Each person can change their own display name
+create policy "members update own name" on members for update using (user_id = auth.uid()) with check (user_id = auth.uid());

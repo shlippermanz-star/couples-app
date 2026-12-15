@@ -6,10 +6,11 @@ import { CountUp } from '../components/ui'
 import { useApp } from '../App'
 import Envelope from '../components/Envelope'
 import Roulette from '../components/Roulette'
+import Recap from '../components/Recap'
 
 export default function Home() {
   const { openEntry, openAdd, version, me, changed } = useApp()
-  const [spin, setSpin] = useState(false), [note, setNote] = useState(undefined)
+  const [spin, setSpin] = useState(false), [recap, setRecap] = useState(false), [note, setNote] = useState(undefined)
   const [d, setD] = useState(null)
   useEffect(() => { (async () => {
     const [s, e, p, b, cd, nt, mb] = await Promise.all([
@@ -60,6 +61,8 @@ export default function Home() {
         <button className="shuffle" onClick={() => setSpin(true)}><span>✦</span> Pick our next date</button>
         <button className="shuffle" onClick={() => openAdd({ kind: 'note' })}><span>✉</span> Leave a note</button>
       </div>
+      {entries.length > 0 && <button className="yearbtn" onClick={() => setRecap(true)}><small>Tap to play</small>Our {new Date().getFullYear()}</button>}
+      {recap && <Recap year={new Date().getFullYear()} onClose={() => setRecap(false)} />}
       {spin && <Roulette items={bucket.filter(x => !x.done_on)} onClose={() => setSpin(false)}
         onPick={it => { setSpin(false); openAdd({ kind: 'countdown', title: it.title }) }} />}
       {note && <Envelope note={note} from={d.names[note.from_user] || 'them'} onDone={() => { setNote(null); changed() }} />}

@@ -5,16 +5,18 @@ import { useApp } from '../App'
 import { Confirm } from '../components/ui'
 
 export default function Plans() {
-  const { openAdd, openEntry, changed, version } = useApp()
+  const { openAdd, openEntry, changed, version, me } = useApp()
   const [tab, setTab] = useState('bucket'), [cat, setCat] = useState('All')
-  const [items, setItems] = useState([]), [goals, setGoals] = useState([]), [settings, setSettings] = useState({})
+  const [items, setItems] = useState([]), [goals, setGoals] = useState([]), [settings, setSettings] = useState({}), [members, setMembers] = useState([]), [notes, setNotes] = useState([])
   const [burst, setBurst] = useState(null), [prompt, setPrompt] = useState(null), [del, setDel] = useState(null)
   const load = async () => {
-    const [b, g, s] = await Promise.all([
+    const [b, g, s, m, n] = await Promise.all([
       supabase.from('bucket_items').select('*').order('created_at'),
       supabase.from('goals').select('*').order('created_at'),
-      supabase.from('settings').select('*').single()])
-    setItems(b.data || []); setGoals(g.data || []); setSettings(s.data || {})
+      supabase.from('settings').select('*').single(),
+      supabase.from('members').select('*'),
+      supabase.from('notes').select('*').order('created_at', { ascending: false })])
+    setItems(b.data || []); setGoals(g.data || []); setSettings(s.data || {}); setMembers(m.data || []); setNotes(n.data || [])
   }
   useEffect(() => { load() }, [version])
   async function toggle(it) {
@@ -62,6 +64,11 @@ export default function Plans() {
       {tab === 'us' && <div className="form">
         <label>Together since<input type="date" defaultValue={settings.together_since || ''} onBlur={e => saveSettings({ together_since: e.target.value || null })} /></label>
         <label>Name on the home screen<input defaultValue={settings.app_title || ''} onBlur={e => saveSettings({ app_title: e.target.value })} /></label>
+        {members.filter(x => x.user_id === me).map(x => <label key={x.user_id}>Your name<input defaultValue={x.display_name}
+          onBlur={async e => { if (e.target.value && e.target.value !== x.display_name) { await supabase.from('members').update({ display_name: e.target.value }).eq('user_id', me); changed('Name saved') } }} /></label>)}
+        {notes.length > 0 && <><div className="sec">Our notes</div>{notes.map(n => <div key={n.id} className="note-row">
+          <small>{members.find(x => x.user_id === n.from_user)?.display_name || ''} · {fmt(n.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}{!n.opened_at ? ' · not opened yet' : ''}</small>
+          <p>{n.from_user === me || n.opened_at ? n.body : 'Sealed until they open it.'}</p></div>)}</>}
         <button className="btn ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div>}
       {prompt && <div className="sheet-bg" onClick={() => setPrompt(null)}><div className="sheet confirm" onClick={e => e.stopPropagation()}>
