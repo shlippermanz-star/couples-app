@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { uploadPhoto } from '../lib/upload'
 import { CATEGORIES, localDay } from '../lib/format'
+import PlaceInput from './PlaceInput'
 
 const KINDS = [['date', 'A date'], ['memory', 'A memory'], ['photos', 'Photos'], ['bucket', 'Bucket list'], ['goal', 'A goal'], ['countdown', 'Countdown'], ['note', 'Love note']]
 const today = () => localDay()
@@ -18,16 +18,18 @@ export default function AddSheet({ kind: startKind, entry, bucket, title: startT
   async function save(e) {
     e.preventDefault(); setError('')
     try {
+      // The photo tools are only downloaded when you actually save photos.
+      const { uploadPhoto } = files.length ? await import('../lib/upload') : {}
       let msg = 'Saved'
       if (kind === 'date' || kind === 'memory') {
         setBusy('Saving')
-        const row = { kind, title: f.title, happened_on: f.happened_on, place: f.place || null, notes: f.notes || null,
+        const row = { kind, title: f.title, happened_on: f.happened_on, place: f.place || null, lat: f.lat ?? null, lng: f.lng ?? null, notes: f.notes || null,
           rating: f.rating ? +f.rating : null, cost: f.cost ? +f.cost : null }
         const q = editing ? supabase.from('entries').update(row).eq('id', entry.id).select().single()
           : supabase.from('entries').insert(row).select().single()
         const { data, error } = await q; if (error) throw error
         const id = editing ? entry.id : data.id
-        for (const [i, file] of files.entries()) { setBusy(`Uploading photo ${i + 1} of ${files.length}`); await uploadPhoto(file, id) }
+        for (const [i, file] of files.entries()) { setBusy(`Uploading photo ${i + 1} of ${files.length}`); await uploadPhoto(file, id, f.happened_on) }
         if (bucket) await supabase.from('bucket_items').update({ done_on: f.happened_on, entry_id: id }).eq('id', bucket.id)
         msg = editing ? 'Changes saved' : kind === 'date' ? 'Date added to the book' : 'Memory kept'
       } else if (kind === 'photos') {
@@ -62,10 +64,10 @@ export default function AddSheet({ kind: startKind, entry, bucket, title: startT
           <input required value={f.title || ''} onChange={set('title')} placeholder={kind === 'date' ? 'Sunset skate on the canal' : ''} /></label>}
         {isEntry && <>
           <div className="two"><label>Day<input type="date" required value={f.happened_on} onChange={set('happened_on')} /></label>
-            <label>Place<input value={f.place || ''} onChange={set('place')} placeholder="Rideau Canal" /></label></div>
+            <label>Place<PlaceInput value={f.place} lat={f.lat} onChange={v => setF(o => ({ ...o, ...v }))} /></label></div>
           {kind === 'date' && <div className="two">
-            <label>Rating<div className="stars-pick">{[1, 2, 3, 4, 5].map(n =>
-              <button type="button" key={n} className={n <= f.rating ? 'on' : ''} aria-label={`${n} stars`} onClick={() => setF({ ...f, rating: f.rating == n ? '' : n })}>★</button>)}</div></label>
+            <div className="field"><span>Rating</span><div className="stars-pick" role="radiogroup" aria-label="Rating">{[1, 2, 3, 4, 5].map(n =>
+              <button type="button" key={n} className={n <= f.rating ? 'on' : ''} aria-label={`${n} stars`} onClick={() => setF({ ...f, rating: f.rating == n ? '' : n })}>★</button>)}</div></div>
             <label>Cost ($)<input inputMode="decimal" value={f.cost || ''} onChange={set('cost')} /></label></div>}
           <label>Notes<textarea rows={3} value={f.notes || ''} onChange={set('notes')} placeholder="What made it special?" /></label>
         </>}

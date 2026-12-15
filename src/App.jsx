@@ -1,10 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react'
 import { Routes, Route, NavLink, useLocation } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import Login from './pages/Login'
 import Home from './pages/Home'
 import Journal from './pages/Journal'
-import Atlas from './pages/Atlas'
+// The map is the heaviest page, so it only downloads when you open it.
+const Atlas = lazy(() => import('./pages/Atlas'))
 import Plans from './pages/Plans'
 import AddSheet from './components/AddSheet'
 import EntryView from './components/EntryView'
@@ -42,7 +43,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/journal" element={<Journal />} />
-            <Route path="/atlas" element={<Atlas />} />
+            <Route path="/atlas" element={<Suspense fallback={<div className="page" />}><Atlas /></Suspense>} />
             <Route path="/plans" element={<Plans />} />
           </Routes>
         </main>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet'
 import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { supabase, photoUrls } from '../lib/supabase'
 import { fmt } from '../lib/format'
 import { useApp } from '../App'
@@ -27,10 +28,12 @@ export default function Atlas() {
   const { openEntry, version } = useApp()
   const [photos, setPhotos] = useState([]), [urls, setUrls] = useState({}), [sel, setSel] = useState(null), [open, setOpen] = useState(false)
   useEffect(() => { (async () => {
-    const { data } = await supabase.from('photos').select('path,lat,lng,taken_on,entry_id').not('lat', 'is', null)
-    const { data: ents } = await supabase.from('entries').select('id,place,title')
+    // Photos keep their own location when the phone saved one; otherwise they use the place picked for their memory.
+    const { data } = await supabase.from('photos').select('path,lat,lng,taken_on,entry_id')
+    const { data: ents } = await supabase.from('entries').select('id,place,title,lat,lng,happened_on')
     const byId = Object.fromEntries((ents || []).map(e => [e.id, e]))
-    const ps = (data || []).map(p => ({ ...p, entries: byId[p.entry_id] }))
+    const ps = (data || []).map(p => { const e = byId[p.entry_id]
+      return p.lat != null ? { ...p, entries: e } : e?.lat != null ? { ...p, lat: e.lat, lng: e.lng, taken_on: p.taken_on || e.happened_on, entries: e } : null }).filter(Boolean)
     setPhotos(ps); setUrls(await photoUrls(ps.map(p => p.path)))
   })() }, [version])
   const places = useMemo(() => cluster(photos), [photos])
@@ -46,7 +49,7 @@ export default function Atlas() {
         <Fit places={places} /><Fly target={sel} />
         {places.map((c, k) => <Marker key={c.lat + ',' + c.lng} position={[c.lat, c.lng]} icon={icon(c, k)} eventHandlers={{ click: () => { setSel(c); setOpen(true) } }} />)}
       </MapContainer>
-      {!photos.length && <p className="emptyline over">Add photos taken on your phone and they’ll pin themselves where you took them.</p>}
+      {!photos.length && <p className="emptyline over">Pick a place when you add a memory and its photos will pin themselves here.</p>}
       {places.length > 0 && <div className={'ledger' + (open ? ' open' : '')}>
         <button className="grab-btn" onClick={() => setOpen(!open)} aria-label="Show places"><div className="grab" /><span>{sel ? name(sel) : 'Places'}</span></button>
         {sel && open ? <div className="place">
