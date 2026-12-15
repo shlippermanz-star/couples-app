@@ -3,12 +3,12 @@ import { Routes, Route, NavLink, useLocation } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import Login from './pages/Login'
 import Home from './pages/Home'
-import Journal from './pages/Journal'
 // The map is the heaviest page, so it only downloads when you open it.
 const Atlas = lazy(() => import('./pages/Atlas'))
-import Plans from './pages/Plans'
-import AddSheet from './components/AddSheet'
-import EntryView from './components/EntryView'
+// Other pages load in the background right after Home appears, so switching tabs stays instant.
+const load = { journal: () => import('./pages/Journal'), plans: () => import('./pages/Plans'), add: () => import('./components/AddSheet'), entry: () => import('./components/EntryView') }
+const Journal = lazy(load.journal), Plans = lazy(load.plans), AddSheet = lazy(load.add), EntryView = lazy(load.entry)
+const prefetch = () => (window.requestIdleCallback || setTimeout)(() => Object.values(load).forEach(f => f()), { timeout: 2500 })
 import { Seal } from './components/ui'
 
 // Shared actions any page can use: open the add sheet, open a memory, show the saved seal.
@@ -26,6 +26,7 @@ export default function App() {
 
   // Live updates: when the other person adds something, show it right away.
   const uid = session?.user?.id
+  useEffect(() => { if (uid) prefetch() }, [uid])
   useEffect(() => {
     if (!uid) return
     let names = {}
@@ -63,9 +64,9 @@ export default function App() {
         <main key={loc.pathname} className="route">
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/journal" element={<Journal />} />
+            <Route path="/journal" element={<Suspense fallback={<div className="page" />}><Journal /></Suspense>} />
             <Route path="/atlas" element={<Suspense fallback={<div className="page" />}><Atlas /></Suspense>} />
-            <Route path="/plans" element={<Plans />} />
+            <Route path="/plans" element={<Suspense fallback={<div className="page" />}><Plans /></Suspense>} />
           </Routes>
         </main>
         <nav className="bar">
@@ -75,8 +76,8 @@ export default function App() {
           <NavLink to="/atlas">Atlas</NavLink>
           <NavLink to="/plans">Plans</NavLink>
         </nav>
-        {viewing && <EntryView id={viewing} onClose={() => setViewing(null)} />}
-        {sheet && <AddSheet {...sheet} onClose={text => { setSheet(null); if (text) changed(text) }} />}
+        <Suspense fallback={null}>{viewing && <EntryView id={viewing} onClose={() => setViewing(null)} />}
+        {sheet && <AddSheet {...sheet} onClose={text => { setSheet(null); if (text) changed(text) }} />}</Suspense>
         {seal && <Seal text={seal} onDone={hideSeal} />}
         {toast && <button className="toast" onClick={() => { if (toast.entry) setViewing(toast.entry); setToast(null) }}><i />{toast.text}</button>}
       </div>
