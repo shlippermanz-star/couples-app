@@ -12,7 +12,7 @@ export default function Login() {
   }
   return (
     <form className="login" onSubmit={submit}>
-      <div className="crest"><div className="mono">S · A</div><small>Members only</small></div>
+      <div className="crest login-crest"><div className="ring-seal"><span className="mono">S · A</span></div><small>Members only</small></div>
       <label>Email<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
       <label>Password<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
       {error && <p className="err">{error}</p>}
