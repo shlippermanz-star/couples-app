@@ -1,10 +1,22 @@
 // Keeps a copy of the app's screens and fonts on the phone so it opens instantly.
-// Your data and photos always come fresh from the database.
-const CACHE = 'sa-v2'
+// Your data always comes fresh from the database; photos are kept once seen.
+const CACHE = 'sa-v3', PHOTOS = 'sa-photos'
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png']))) })
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())))
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== PHOTOS).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url)
+  // Photos: their links change every hour, but the photo itself never does, so keep it
+  // on the phone by its file name. Opens instantly and saves the free data allowance.
+  if (e.request.method === 'GET' && u.hostname.endsWith('supabase.co') && u.pathname.includes('/storage/v1/object/sign/photos/')) {
+    const key = new Request(u.origin + u.pathname)
+    e.respondWith(caches.open(PHOTOS).then(async c => {
+      const hit = await c.match(key); if (hit) return hit
+      const r = await fetch(u.href, { mode: 'cors', credentials: 'omit' }).catch(() => fetch(e.request))
+      if (r.ok) { c.put(key, r.clone()); trim(c) }
+      return r
+    }))
+    return
+  }
   if (e.request.method !== 'GET' || u.hostname.endsWith('supabase.co') || u.pathname.startsWith('/api/')) return
   // Pages: try the network first so updates show up, fall back to the saved copy offline.
   if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request).catch(() => caches.match('/'))); return }
@@ -15,6 +27,9 @@ self.addEventListener('fetch', e => {
     return hit || net
   }))
 })
+
+// Keep the newest 600 photos (about 150 MB at most); drop the oldest beyond that.
+async function trim(c) { const ks = await c.keys(); for (const k of ks.slice(0, Math.max(0, ks.length - 600))) await c.delete(k) }
 
 // Phone notifications (new note, partner added something, this day, countdowns)
 self.addEventListener('push', e => {
