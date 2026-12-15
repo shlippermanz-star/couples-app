@@ -25,6 +25,8 @@ function seed() {
       { id: uid(), title: 'The Cabot Trail by car', category: 'Adventure', target: 'Summer 2027', created_at: '2' },
       { id: uid(), title: 'Omakase, counter seats', category: 'Food', target: 'For the anniversary', created_at: '3' },
       { id: uid(), title: 'Snorkel in Mexico', category: 'Travel', done_on: `${y}-11-28`, entry_id: e3, created_at: '4' }],
+    countdowns: [{ id: uid(), title: 'Lisbon again', on_date: `${y + 1}-01-08`, created_by: ME, created_at: '1' }],
+    notes: [{ id: uid(), body: 'Thank you for tonight. I love the way you laugh when you fall over.', from_user: 'u2', opened_at: null, created_at: new Date().toISOString() }],
     goals: [{ id: uid(), title: 'Japan fund', current_value: 2400, target_value: 6000, unit: '$', created_at: '1' },
       { id: uid(), title: 'A new restaurant every month', current_value: 11, target_value: 12, unit: null, created_at: '2' }] } }
 }
@@ -40,6 +42,9 @@ class Q {
   update(v) { this.op = 'update'; this.v = v; return this }
   delete() { this.op = 'delete'; return this }
   eq(k, v) { this.f.push(r => r[k] === v); return this }
+  neq(k, v) { this.f.push(r => r[k] !== v); return this }
+  is(k, v) { this.f.push(r => (r[k] ?? null) === v); return this }
+  gte(k, v) { this.f.push(r => r[k] >= v); return this }
   not(k, _is, v) { this.f.push(r => r[k] !== v && r[k] !== undefined); return this }
   order(k, o = {}) { this.o = [k, o.ascending !== false]; return this }
   limit(n) { this.l = n; return this }

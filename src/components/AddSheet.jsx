@@ -3,14 +3,14 @@ import { supabase } from '../lib/supabase'
 import { uploadPhoto } from '../lib/upload'
 import { CATEGORIES, localDay } from '../lib/format'
 
-const KINDS = [['date', 'A date'], ['memory', 'A memory'], ['photos', 'Photos'], ['bucket', 'Bucket list'], ['goal', 'A goal']]
+const KINDS = [['date', 'A date'], ['memory', 'A memory'], ['photos', 'Photos'], ['bucket', 'Bucket list'], ['goal', 'A goal'], ['countdown', 'Countdown'], ['note', 'Love note']]
 const today = () => localDay()
 
 // One sheet for adding everything. Pass `entry` to edit a date/memory, or `bucket` to turn a ticked-off idea into a memory.
-export default function AddSheet({ kind: startKind, entry, bucket, onClose }) {
+export default function AddSheet({ kind: startKind, entry, bucket, title: startTitle, onClose }) {
   const [kind, setKind] = useState(entry?.kind || startKind || 'date')
   const [f, setF] = useState(entry ? { ...entry, rating: entry.rating ?? '', cost: entry.cost ?? '' }
-    : { happened_on: today(), category: 'Travel', unit: '', title: bucket?.title || '' })
+    : { happened_on: today(), category: 'Travel', unit: '', title: bucket?.title || startTitle || '' })
   const [files, setFiles] = useState([]), [busy, setBusy] = useState(''), [error, setError] = useState('')
   const set = k => e => setF({ ...f, [k]: e.target.value })
   const editing = !!entry
@@ -36,6 +36,12 @@ export default function AddSheet({ kind: startKind, entry, bucket, onClose }) {
       } else if (kind === 'bucket') {
         setBusy('Saving'); const { error } = await supabase.from('bucket_items').insert({ title: f.title, category: f.category, target: f.target || null }); if (error) throw error
         msg = 'Added to someday'
+      } else if (kind === 'countdown') {
+        setBusy('Saving'); const { error } = await supabase.from('countdowns').insert({ title: f.title, on_date: f.on_date }); if (error) throw error
+        msg = 'Counting down'
+      } else if (kind === 'note') {
+        setBusy('Sealing'); const { error } = await supabase.from('notes').insert({ body: f.body }); if (error) throw error
+        msg = 'Note sealed and sent'
       } else {
         setBusy('Saving'); const { error } = await supabase.from('goals').insert({ title: f.title, target_value: +f.target_value || 1, unit: f.unit || null }); if (error) throw error
         msg = 'Goal set'
@@ -52,7 +58,7 @@ export default function AddSheet({ kind: startKind, entry, bucket, onClose }) {
         <h2 className="sheet-title">{editing ? 'Edit' : bucket ? 'Make it a memory' : 'Add to the book'}</h2>
         {!editing && !bucket && <div className="chips wrap">{KINDS.map(([k, l]) =>
           <button type="button" key={k} className={k === kind ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}</div>}
-        {kind !== 'photos' && <label>{kind === 'goal' ? 'Goal' : kind === 'bucket' ? 'What do you want to do?' : 'Title'}
+        {kind !== 'photos' && kind !== 'note' && <label>{kind === 'countdown' ? 'What are you looking forward to?' : kind === 'goal' ? 'Goal' : kind === 'bucket' ? 'What do you want to do?' : 'Title'}
           <input required value={f.title || ''} onChange={set('title')} placeholder={kind === 'date' ? 'Sunset skate on the canal' : ''} /></label>}
         {isEntry && <>
           <div className="two"><label>Day<input type="date" required value={f.happened_on} onChange={set('happened_on')} /></label>
@@ -71,6 +77,8 @@ export default function AddSheet({ kind: startKind, entry, bucket, onClose }) {
           <label>When or where<input value={f.target || ''} onChange={set('target')} placeholder="Summer 2027" /></label></div>}
         {kind === 'goal' && <div className="two"><label>Target<input inputMode="decimal" required value={f.target_value || ''} onChange={set('target_value')} placeholder="6000" /></label>
           <label>Measured in<select value={f.unit} onChange={set('unit')}><option value="">Times</option><option value="$">Dollars</option></select></label></div>}
+        {kind === 'countdown' && <label>Date<input type="date" required value={f.on_date || ''} onChange={set('on_date')} /></label>}
+        {kind === 'note' && <label>A note for them<textarea rows={5} required value={f.body || ''} onChange={set('body')} placeholder="They’ll see a sealed envelope next time they open the app." /></label>}
         {error && <p className="err">{error}</p>}
         <button className="btn" disabled={!!busy}>{busy || 'Save'}</button>
       </form>

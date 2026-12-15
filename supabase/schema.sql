@@ -75,3 +75,27 @@ create table if not exists heartbeat (id int primary key, at timestamptz default
 insert into heartbeat (id) values (1) on conflict do nothing;
 alter table heartbeat enable row level security;
 create policy "anyone reads heartbeat" on heartbeat for select using (true);
+
+-- Countdowns to things you're looking forward to, and little notes for each other
+create table if not exists countdowns (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  on_date date not null,
+  created_by uuid not null default auth.uid() references members(user_id),
+  created_at timestamptz not null default now()
+);
+create table if not exists notes (
+  id uuid primary key default gen_random_uuid(),
+  body text not null,
+  from_user uuid not null default auth.uid() references members(user_id),
+  opened_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table countdowns enable row level security;
+alter table notes enable row level security;
+create policy "members all countdowns" on countdowns for all using (is_member()) with check (is_member());
+create policy "members all notes" on notes for all using (is_member()) with check (is_member());
+
+-- Only signed-in members may call is_member()
+revoke execute on function public.is_member() from public, anon;
+grant execute on function public.is_member() to authenticated;
