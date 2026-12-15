@@ -264,3 +264,14 @@ input[type=date]{min-height:44px;-webkit-appearance:none}
 .cal-day{animation:rise .3s backwards}.cal-day .ps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.cal-day .ps img{width:100%;aspect-ratio:1;object-fit:cover}
 .cal-cd{display:flex;justify-content:space-between;align-items:center;border:1px dashed var(--brass);padding:12px 14px;margin-bottom:8px}.cal-cd small{color:var(--brass);letter-spacing:.12em;text-transform:uppercase;font-size:10px}
 .ent.slim{padding:12px 14px}
+/* First sign-in welcome */
+.welcome{position:fixed;inset:0;z-index:3000;background:radial-gradient(120% 80% at 50% 0%,#17372C,var(--bg) 55%,var(--bg-deep));display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 28px) 28px calc(env(safe-area-inset-bottom) + 28px);animation:fade .5s backwards}
+.w-dots{display:flex;gap:8px;justify-content:center}.w-dots i{width:7px;height:7px;transform:rotate(45deg);border:1px solid var(--brass);transition:background .4s}.w-dots i.on{background:var(--brass)}
+.w-step{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:420px;width:100%;margin:0 auto;animation:rise .55s var(--ease) backwards}
+.w-step form,.w-step>div{display:flex;flex-direction:column;gap:16px}
+.w-step h2{font:400 36px/1.1 var(--display);margin:0}.w-step small{color:var(--brass)}
+.w-step p{color:var(--muted);line-height:1.6;margin:0 0 8px;font-size:15px}
+.w-step input{font-size:20px;padding:14px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);border-radius:0;font-family:var(--display);outline:none}
+.w-step input:focus{border-bottom-color:var(--brass)}
+.w-skip{background:none;border:0;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;font-size:11px;padding:8px;cursor:pointer}
+.w-done{align-items:center;text-align:center;cursor:pointer}.w-done .seal{position:relative;margin-bottom:12px}

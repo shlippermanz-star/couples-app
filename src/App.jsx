@@ -7,6 +7,7 @@ import Home from './pages/Home'
 const Atlas = lazy(() => import('./pages/Atlas'))
 // Other pages load in the background right after Home appears, so switching tabs stays instant.
 const load = { journal: () => import('./pages/Journal'), plans: () => import('./pages/Plans'), add: () => import('./components/AddSheet'), entry: () => import('./components/EntryView') }
+const Welcome = lazy(() => import('./components/Welcome'))
 const Journal = lazy(load.journal), Plans = lazy(load.plans), AddSheet = lazy(load.add), EntryView = lazy(load.entry)
 const prefetch = () => (window.requestIdleCallback || setTimeout)(() => Object.values(load).forEach(f => f()), { timeout: 2500 })
 import { Seal } from './components/ui'
@@ -27,6 +28,12 @@ export default function App() {
   // Live updates: when the other person adds something, show it right away.
   const uid = session?.user?.id
   useEffect(() => { if (uid) prefetch() }, [uid])
+  // First sign-in: show the welcome steps if this person has no name yet.
+  const [welcome, setWelcome] = useState(false)
+  useEffect(() => {
+    if (!uid || localStorage.getItem('welcomed-' + uid)) return
+    supabase.from('members').select('display_name').eq('user_id', uid).single().then(({ data }) => { if (data && !data.display_name) setWelcome(true) })
+  }, [uid])
   useEffect(() => {
     if (!uid) return
     let names = {}
@@ -78,6 +85,7 @@ export default function App() {
         </nav>
         <Suspense fallback={null}>{viewing && <EntryView id={viewing} onClose={() => setViewing(null)} />}
         {sheet && <AddSheet {...sheet} onClose={text => { setSheet(null); if (text) changed(text) }} />}</Suspense>
+        {welcome && <Suspense fallback={null}><Welcome me={uid} onDone={() => { setWelcome(false); setVersion(v => v + 1) }} /></Suspense>}
         {seal && <Seal text={seal} onDone={hideSeal} />}
         {toast && <button className="toast" onClick={() => { if (toast.entry) setViewing(toast.entry); setToast(null) }}><i />{toast.text}</button>}
       </div>

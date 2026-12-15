@@ -31,7 +31,11 @@ function seed() {
       { id: uid(), title: 'A new restaurant every month', current_value: 11, target_value: 12, unit: null, created_at: '2' }] } }
 }
 export function createMock() {
-const db = JSON.parse(localStorage.getItem(KEY) || 'null') || seed()
+const empty = () => ({ files: {}, tables: { members: [{ user_id: ME, display_name: null }, { user_id: 'u2', display_name: null }], settings: [{ id: 1, together_since: null, app_title: null }],
+  entries: [], photos: [], bucket_items: [], countdowns: [], notes: [], goals: [] } })
+// Open the app with ?fresh once to test what a brand-new, empty app looks like.
+if (location.search.includes('fresh')) localStorage.removeItem(KEY)
+const db = JSON.parse(localStorage.getItem(KEY) || 'null') || (location.search.includes('fresh') ? empty() : seed())
 const save = () => localStorage.setItem(KEY, JSON.stringify(db))
 save()
 
