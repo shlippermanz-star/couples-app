@@ -7,10 +7,10 @@ const KINDS = [['date', 'A date'], ['memory', 'A memory'], ['photos', 'Photos'],
 const today = () => localDay()
 
 // One sheet for adding everything. Pass `entry` to edit a date/memory, or `bucket` to turn a ticked-off idea into a memory.
-export default function AddSheet({ kind: startKind, entry, bucket, title: startTitle, onClose }) {
+export default function AddSheet({ kind: startKind, entry, bucket, title: startTitle, day, onClose }) {
   const [kind, setKind] = useState(entry?.kind || startKind || 'date')
   const [f, setF] = useState(entry ? { ...entry, rating: entry.rating ?? '', cost: entry.cost ?? '' }
-    : { happened_on: today(), category: 'Travel', unit: '', title: bucket?.title || startTitle || '' })
+    : { happened_on: day || today(), on_date: day, category: 'Travel', unit: '', title: bucket?.title || startTitle || '' })
   const [files, setFiles] = useState([]), [busy, setBusy] = useState(''), [error, setError] = useState('')
   const set = k => e => setF({ ...f, [k]: e.target.value })
   const editing = !!entry

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { supabase, photoUrls } from '../lib/supabase'
 import { fmt, stars, todayMD, localDay } from '../lib/format'
 import { useApp } from '../App'
+import Calendar from '../components/Calendar'
 
 export default function Journal() {
   const { openEntry, openAdd, version } = useApp()
@@ -29,14 +30,15 @@ export default function Journal() {
 
   return (
     <div className="page">
-      <header className="hd"><h1>{tab === 'photos' ? 'This day' : 'Journal'}</h1>
-        <small>{tab === 'photos' ? `${fmt(localDay(), { day: 'numeric', month: 'long' })} · across the years`
+      <header className="hd"><h1>{tab === 'photos' ? 'This day' : tab === 'calendar' ? 'Calendar' : 'Journal'}</h1>
+        <small>{tab === 'calendar' ? 'Every day we marked, month by month' : tab === 'photos' ? `${fmt(localDay(), { day: 'numeric', month: 'long' })} · across the years`
           : `${entries.filter(x => x.kind === 'date').length} dates · ${entries.filter(x => x.kind === 'memory').length} memories`}</small></header>
-      <div className="tabs">{['dates', 'memories', 'photos'].map(t =>
+      <div className="tabs">{['dates', 'memories', 'photos', 'calendar'].map(t =>
         <button key={t} className={t === tab ? 'on' : ''} onClick={() => setParams({ tab: t })}>{t}</button>)}</div>
 
-      {tab !== 'photos' && entries.length > 3 && <input className="search" type="search" placeholder={`Search ${tab}`} value={q} onChange={e => setQ(e.target.value)} />}
-      {tab !== 'photos' && <div className="stagger" key={tab}>{list.length ? list.map(x => {
+      {tab === 'calendar' && <Calendar entries={entries} photos={photos} urls={urls} day={day} />}
+      {(tab === 'dates' || tab === 'memories') && entries.length > 3 && <input className="search" type="search" placeholder={`Search ${tab}`} value={q} onChange={e => setQ(e.target.value)} />}
+      {(tab === 'dates' || tab === 'memories') && <div className="stagger" key={tab}>{list.length ? list.map(x => {
         const m = x.happened_on.slice(0, 7), head = m !== lastMonth; lastMonth = m
         return <div key={x.id}>{head && <div className="sec">{fmt(x.happened_on, { month: 'long', year: 'numeric' })}</div>}
           <button className="ent" onClick={() => openEntry(x.id)}>
