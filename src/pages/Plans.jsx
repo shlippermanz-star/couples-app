@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { fmt } from '../lib/format'
-
-export const CATEGORIES = ['Travel', 'Food', 'Adventure', 'Cozy', 'Learn']
+import { fmt, CATEGORIES, localDay } from '../lib/format'
+import { useApp } from '../App'
+import { Confirm } from '../components/ui'
 
 export default function Plans() {
+  const { openAdd, openEntry, changed, version } = useApp()
   const [tab, setTab] = useState('bucket'), [cat, setCat] = useState('All')
   const [items, setItems] = useState([]), [goals, setGoals] = useState([]), [settings, setSettings] = useState({})
+  const [burst, setBurst] = useState(null), [prompt, setPrompt] = useState(null), [del, setDel] = useState(null)
   const load = async () => {
     const [b, g, s] = await Promise.all([
       supabase.from('bucket_items').select('*').order('created_at'),
@@ -14,42 +16,59 @@ export default function Plans() {
       supabase.from('settings').select('*').single()])
     setItems(b.data || []); setGoals(g.data || []); setSettings(s.data || {})
   }
-  useEffect(() => { load() }, [])
-  const toggle = async it => { await supabase.from('bucket_items').update({ done_on: it.done_on ? null : new Date().toISOString().slice(0, 10) }).eq('id', it.id); load() }
-  const bump = async (g, by) => { await supabase.from('goals').update({ current_value: Math.max(0, +g.current_value + by) }).eq('id', g.id); load() }
-  const saveSettings = async patch => { await supabase.from('settings').update(patch).eq('id', 1); load() }
+  useEffect(() => { load() }, [version])
+  async function toggle(it) {
+    if (it.done_on) { await supabase.from('bucket_items').update({ done_on: null, entry_id: null }).eq('id', it.id); return load() }
+    setBurst(it.id); setTimeout(() => setBurst(null), 900)
+    await supabase.from('bucket_items').update({ done_on: localDay() }).eq('id', it.id)
+    await load(); setTimeout(() => setPrompt(it), 650)
+  }
+  const bump = async (g, by) => { await supabase.from('goals').update({ current_value: Math.max(0, +g.current_value + by) }).eq('id', g.id)
+    if (+g.current_value < +g.target_value && +g.current_value + by >= +g.target_value) changed('Goal reached'); load() }
+  const remove = async () => { await supabase.from(del.table).delete().eq('id', del.id); setDel(null); load() }
+  const saveSettings = async patch => { await supabase.from('settings').update(patch).eq('id', 1); changed() }
 
   const shown = items.filter(i => cat === 'All' || i.category === cat)
   const groups = [...new Set(shown.map(i => i.category))]
+  const counts = Object.fromEntries(CATEGORIES.map(c => [c, items.filter(i => i.category === c).length]))
   return (
     <div className="page">
-      <header className="hd"><h1>Plans</h1><small>{items.filter(i => i.done_on).length} of {items.length} complete · {goals.length} goals</small></header>
+      <header className="hd"><h1>{tab === 'goals' ? 'Goals' : tab === 'us' ? 'Us' : 'Someday'}</h1>
+        <small>{items.filter(i => i.done_on).length} of {items.length} done · {goals.length} goals</small></header>
       <div className="tabs">{[['bucket', 'Bucket list'], ['goals', 'Goals'], ['us', 'Us']].map(([k, l]) =>
         <button key={k} className={k === tab ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'bucket' && <>
-        <div className="chips">{['All', ...CATEGORIES].map(c => <button key={c} className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div>
-        {!items.length && <p className="emptyline">Tap + to add the first thing you want to do together.</p>}
-        {groups.map(g => <section key={g}><div className="sec">{g}</div>
-          {shown.filter(i => i.category === g).map(i => (
-            <div key={i.id} className={'bl' + (i.done_on ? ' dn' : '')}>
-              <button className="ck" aria-label={i.done_on ? 'Mark not done' : 'Mark done'} onClick={() => toggle(i)} />
-              <div><h5>{i.title}</h5><small>{i.done_on ? `Done ${fmt(i.done_on)}` : i.target || ''}</small></div>
-            </div>))}</section>)}
+        <div className="chips">{['All', ...CATEGORIES].map(c => <button key={c} className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>{c}{c !== 'All' && counts[c] ? ` ${counts[c]}` : ''}</button>)}</div>
+        {!items.length && <button className="emptyline big" onClick={() => openAdd({ kind: 'bucket' })}>Nothing here yet. <u>Add the first thing you want to do together</u></button>}
+        <div className="stagger" key={cat}>{groups.map(g => <section key={g}><div className="sec">{g}</div>
+          {shown.filter(i => i.category === g).sort((a, b) => !!a.done_on - !!b.done_on).map(i => (
+            <div key={i.id} className={'bl' + (i.done_on ? ' dn' : '') + (burst === i.id ? ' burst' : '')}>
+              <button className="ck" aria-label={i.done_on ? 'Mark not done' : 'Mark done'} onClick={() => toggle(i)}><i /></button>
+              <div className="bt-txt" onClick={() => i.entry_id && openEntry(i.entry_id)}><h5>{i.title}</h5>
+                <small>{i.done_on ? `Done ${fmt(i.done_on)}${i.entry_id ? ' · see the memory' : ''}` : i.target || ''}</small></div>
+              <button className="more" aria-label="Delete" onClick={() => setDel({ table: 'bucket_items', id: i.id, title: i.title })}>×</button>
+            </div>))}</section>)}</div>
       </>}
-      {tab === 'goals' && <>
-        {!goals.length && <p className="emptyline">Tap + to set a goal, like saving for a trip.</p>}
-        {goals.map(g => (
-          <div key={g.id} className="gl"><div className="r"><h5>{g.title}</h5>
-            <span>{g.unit === '$' ? `$${(+g.current_value).toLocaleString()} / $${(+g.target_value).toLocaleString()}` : `${g.current_value} / ${g.target_value}${g.unit ? ' ' + g.unit : ''}`}</span></div>
-            <div className="tr"><i style={{ width: Math.min(100, g.current_value / g.target_value * 100) + '%' }} /></div>
-            <div className="steps"><button onClick={() => bump(g, -1)}>−</button><button onClick={() => bump(g, 1)}>+1</button>
-              {g.unit === '$' && <button onClick={() => bump(g, 100)}>+$100</button>}</div></div>))}
-      </>}
+      {tab === 'goals' && <div className="stagger">
+        {!goals.length && <button className="emptyline big" onClick={() => openAdd({ kind: 'goal' })}>No goals yet. <u>Set one, like saving for a trip</u></button>}
+        {goals.map(g => { const pct = Math.min(100, g.current_value / g.target_value * 100), done = pct >= 100
+          return <div key={g.id} className={'gl' + (done ? ' won' : '')}><div className="r"><h5>{g.title}</h5>
+            <span>{g.unit === '$' ? `$${(+g.current_value).toLocaleString()} / $${(+g.target_value).toLocaleString()}` : `${g.current_value} / ${g.target_value}`}</span></div>
+            <div className="tr"><i style={{ '--w': pct + '%' }} /></div>
+            <div className="steps"><button onClick={() => bump(g, g.unit === '$' ? -100 : -1)}>−</button><button onClick={() => bump(g, g.unit === '$' ? 100 : 1)}>{g.unit === '$' ? '+ $100' : '+ 1'}</button>
+              {g.unit === '$' && <button onClick={() => bump(g, 500)}>+ $500</button>}<span className="pct">{Math.round(pct)}%</span>
+              <button className="more" aria-label="Delete goal" onClick={() => setDel({ table: 'goals', id: g.id, title: g.title })}>×</button></div></div> })}
+      </div>}
       {tab === 'us' && <div className="form">
         <label>Together since<input type="date" defaultValue={settings.together_since || ''} onBlur={e => saveSettings({ together_since: e.target.value || null })} /></label>
-        <label>Title on the home screen<input defaultValue={settings.app_title || ''} onBlur={e => saveSettings({ app_title: e.target.value })} /></label>
+        <label>Name on the home screen<input defaultValue={settings.app_title || ''} onBlur={e => saveSettings({ app_title: e.target.value })} /></label>
         <button className="btn ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div>}
+      {prompt && <div className="sheet-bg" onClick={() => setPrompt(null)}><div className="sheet confirm" onClick={e => e.stopPropagation()}>
+        <div className="mono sm center">Done.</div><p>You ticked off “{prompt.title}”. Want to keep it as a memory with photos?</p>
+        <div className="two"><button className="btn ghost" onClick={() => setPrompt(null)}>Not now</button>
+          <button className="btn" onClick={() => { openAdd({ kind: 'memory', bucket: prompt }); setPrompt(null) }}>Make it a memory</button></div></div></div>}
+      {del && <Confirm text={`Delete “${del.title}”?`} yes="Delete" onYes={remove} onNo={() => setDel(null)} />}
     </div>
   )
 }

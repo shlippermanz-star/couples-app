@@ -12,7 +12,7 @@ export async function uploadPhoto(file, entryId) {
   const { error } = await supabase.storage.from('photos').upload(path, small, { contentType: 'image/jpeg' })
   if (error) throw error
   const row = { path, entry_id: entryId ?? null, lat: gps?.latitude ?? null, lng: gps?.longitude ?? null,
-    taken_on: taken ? new Date(taken).toISOString().slice(0, 10) : null }
+    taken_on: taken ? new Date(taken).toLocaleDateString('en-CA') : null }
   const { error: e2 } = await supabase.from('photos').insert(row)
   if (e2) throw e2
   return row

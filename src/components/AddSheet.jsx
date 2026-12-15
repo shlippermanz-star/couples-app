@@ -1,56 +1,76 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { uploadPhoto } from '../lib/upload'
-import { CATEGORIES } from '../pages/Plans'
+import { CATEGORIES, localDay } from '../lib/format'
 
-const KINDS = [['date', 'A date'], ['memory', 'A memory'], ['photos', 'Just photos'], ['bucket', 'Bucket list idea'], ['goal', 'A goal']]
+const KINDS = [['date', 'A date'], ['memory', 'A memory'], ['photos', 'Photos'], ['bucket', 'Bucket list'], ['goal', 'A goal']]
+const today = () => localDay()
 
-export default function AddSheet({ onClose }) {
-  const [kind, setKind] = useState('date')
-  const [f, setF] = useState({ happened_on: new Date().toISOString().slice(0, 10), category: 'Travel', unit: '' })
+// One sheet for adding everything. Pass `entry` to edit a date/memory, or `bucket` to turn a ticked-off idea into a memory.
+export default function AddSheet({ kind: startKind, entry, bucket, onClose }) {
+  const [kind, setKind] = useState(entry?.kind || startKind || 'date')
+  const [f, setF] = useState(entry ? { ...entry, rating: entry.rating ?? '', cost: entry.cost ?? '' }
+    : { happened_on: today(), category: 'Travel', unit: '', title: bucket?.title || '' })
   const [files, setFiles] = useState([]), [busy, setBusy] = useState(''), [error, setError] = useState('')
   const set = k => e => setF({ ...f, [k]: e.target.value })
+  const editing = !!entry
 
   async function save(e) {
     e.preventDefault(); setError('')
     try {
+      let msg = 'Saved'
       if (kind === 'date' || kind === 'memory') {
         setBusy('Saving')
-        const { data, error } = await supabase.from('entries').insert({ kind, title: f.title, happened_on: f.happened_on,
-          place: f.place || null, notes: f.notes || null, rating: f.rating ? +f.rating : null, cost: f.cost ? +f.cost : null }).select().single()
-        if (error) throw error
-        for (const [i, file] of files.entries()) { setBusy(`Uploading photo ${i + 1} of ${files.length}`); await uploadPhoto(file, data.id) }
+        const row = { kind, title: f.title, happened_on: f.happened_on, place: f.place || null, notes: f.notes || null,
+          rating: f.rating ? +f.rating : null, cost: f.cost ? +f.cost : null }
+        const q = editing ? supabase.from('entries').update(row).eq('id', entry.id).select().single()
+          : supabase.from('entries').insert(row).select().single()
+        const { data, error } = await q; if (error) throw error
+        const id = editing ? entry.id : data.id
+        for (const [i, file] of files.entries()) { setBusy(`Uploading photo ${i + 1} of ${files.length}`); await uploadPhoto(file, id) }
+        if (bucket) await supabase.from('bucket_items').update({ done_on: f.happened_on, entry_id: id }).eq('id', bucket.id)
+        msg = editing ? 'Changes saved' : kind === 'date' ? 'Date added to the book' : 'Memory kept'
       } else if (kind === 'photos') {
         for (const [i, file] of files.entries()) { setBusy(`Uploading photo ${i + 1} of ${files.length}`); await uploadPhoto(file) }
+        msg = `${files.length} photo${files.length > 1 ? 's' : ''} added`
       } else if (kind === 'bucket') {
         setBusy('Saving'); const { error } = await supabase.from('bucket_items').insert({ title: f.title, category: f.category, target: f.target || null }); if (error) throw error
+        msg = 'Added to someday'
       } else {
         setBusy('Saving'); const { error } = await supabase.from('goals').insert({ title: f.title, target_value: +f.target_value || 1, unit: f.unit || null }); if (error) throw error
+        msg = 'Goal set'
       }
-      onClose(true)
+      onClose(msg)
     } catch (err) { setError(`Couldn’t save: ${err.message}. Check your connection and try again.`); setBusy('') }
   }
 
-  const entry = kind === 'date' || kind === 'memory'
+  const isEntry = kind === 'date' || kind === 'memory'
   return (
-    <div className="sheet-bg" onClick={() => onClose(false)}>
+    <div className="sheet-bg" onClick={() => onClose()}>
       <form className="sheet" onClick={e => e.stopPropagation()} onSubmit={save}>
         <div className="grab" />
-        <div className="chips wrap">{KINDS.map(([k, l]) => <button type="button" key={k} className={k === kind ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}</div>
-        {kind !== 'photos' && <label>{kind === 'goal' ? 'Goal' : kind === 'bucket' ? 'What do you want to do?' : 'Title'}<input required value={f.title || ''} onChange={set('title')} /></label>}
-        {entry && <>
+        <h2 className="sheet-title">{editing ? 'Edit' : bucket ? 'Make it a memory' : 'Add to the book'}</h2>
+        {!editing && !bucket && <div className="chips wrap">{KINDS.map(([k, l]) =>
+          <button type="button" key={k} className={k === kind ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}</div>}
+        {kind !== 'photos' && <label>{kind === 'goal' ? 'Goal' : kind === 'bucket' ? 'What do you want to do?' : 'Title'}
+          <input required value={f.title || ''} onChange={set('title')} placeholder={kind === 'date' ? 'Sunset skate on the canal' : ''} /></label>}
+        {isEntry && <>
           <div className="two"><label>Day<input type="date" required value={f.happened_on} onChange={set('happened_on')} /></label>
             <label>Place<input value={f.place || ''} onChange={set('place')} placeholder="Rideau Canal" /></label></div>
-          {kind === 'date' && <div className="two"><label>Rating<select value={f.rating || ''} onChange={set('rating')}><option value="">None</option>{[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{'★'.repeat(n)}</option>)}</select></label>
+          {kind === 'date' && <div className="two">
+            <label>Rating<div className="stars-pick">{[1, 2, 3, 4, 5].map(n =>
+              <button type="button" key={n} className={n <= f.rating ? 'on' : ''} aria-label={`${n} stars`} onClick={() => setF({ ...f, rating: f.rating == n ? '' : n })}>★</button>)}</div></label>
             <label>Cost ($)<input inputMode="decimal" value={f.cost || ''} onChange={set('cost')} /></label></div>}
-          <label>Notes<textarea rows={3} value={f.notes || ''} onChange={set('notes')} /></label>
+          <label>Notes<textarea rows={3} value={f.notes || ''} onChange={set('notes')} placeholder="What made it special?" /></label>
         </>}
-        {(entry || kind === 'photos') && <label className="file">{files.length ? `${files.length} photo${files.length > 1 ? 's' : ''} chosen` : 'Add photos'}
+        {(isEntry || kind === 'photos') && <label className="file">
+          {files.length ? <span className="thumbs">{files.slice(0, 6).map(fl => <img key={fl.name + fl.size} src={URL.createObjectURL(fl)} alt="" />)}{files.length > 6 && <b>+{files.length - 6}</b>}</span>
+            : editing ? 'Add more photos' : 'Add photos'}
           <input type="file" accept="image/*" multiple onChange={e => setFiles([...e.target.files])} required={kind === 'photos'} /></label>}
         {kind === 'bucket' && <div className="two"><label>Category<select value={f.category} onChange={set('category')}>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></label>
-          <label>When / where<input value={f.target || ''} onChange={set('target')} placeholder="Summer 2027" /></label></div>}
+          <label>When or where<input value={f.target || ''} onChange={set('target')} placeholder="Summer 2027" /></label></div>}
         {kind === 'goal' && <div className="two"><label>Target<input inputMode="decimal" required value={f.target_value || ''} onChange={set('target_value')} placeholder="6000" /></label>
-          <label>Unit<select value={f.unit} onChange={set('unit')}><option value="">Count</option><option value="$">Dollars</option></select></label></div>}
+          <label>Measured in<select value={f.unit} onChange={set('unit')}><option value="">Times</option><option value="$">Dollars</option></select></label></div>}
         {error && <p className="err">{error}</p>}
         <button className="btn" disabled={!!busy}>{busy || 'Save'}</button>
       </form>
