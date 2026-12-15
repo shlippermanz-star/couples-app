@@ -71,6 +71,8 @@ const session = { user: { id: ME, email: 'sam@example.com' } }
 let authed = !!localStorage.getItem('mockauth'); const subs = []
 return {
   from: t => new Q(t),
+  channel: () => { const ch = { on: () => ch, subscribe: () => ch }; return ch },
+  removeChannel: () => {},
   auth: {
     getSession: async () => ({ data: { session: authed ? session : null } }),
     onAuthStateChange: cb => { subs.push(cb); return { data: { subscription: { unsubscribe() {} } } } },

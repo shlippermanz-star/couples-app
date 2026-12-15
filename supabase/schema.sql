@@ -102,3 +102,6 @@ grant execute on function public.is_member() to authenticated;
 
 -- Each person can change their own display name
 create policy "members update own name" on members for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Live updates when the other person adds something
+alter publication supabase_realtime add table entries, notes, bucket_items, photos;

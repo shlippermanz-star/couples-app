@@ -21,7 +21,28 @@ export default function App() {
   const [viewing, setViewing] = useState(null) // entry id being viewed
   const [seal, setSeal] = useState(null)
   const [version, setVersion] = useState(0)    // bumps after any change so pages reload
+  const [toast, setToast] = useState(null)   // live update from the other person
   const loc = useLocation()
+
+  // Live updates: when the other person adds something, show it right away.
+  const uid = session?.user?.id
+  useEffect(() => {
+    if (!uid) return
+    let names = {}
+    supabase.from('members').select('*').then(({ data }) => { names = Object.fromEntries((data || []).map(m => [m.user_id, m.display_name])) })
+    const said = { entries: r => `added ${r.kind === 'date' ? 'a date' : 'a memory'}: ${r.title}`, notes: () => 'left you a note', bucket_items: r => r.done_on ? `ticked off ${r.title}` : `added to someday: ${r.title}` }
+    const ch = supabase.channel('live')
+    for (const table of Object.keys(said)) ch.on('postgres_changes', { event: '*', schema: 'public', table }, ({ eventType, new: r }) => {
+      setVersion(v => v + 1)
+      const who = r?.created_by || r?.from_user
+      if (!who || who === uid || eventType === 'DELETE') return
+      if (eventType === 'UPDATE' && !(table === 'bucket_items' && r.done_on)) return
+      setToast({ text: `${names[who] || 'They'} ${said[table](r)}`, entry: table === 'entries' ? r.id : null })
+    })
+    ch.subscribe()
+    return () => supabase.removeChannel(ch)
+  }, [uid])
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 6000); return () => clearTimeout(t) }, [toast])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -57,6 +78,7 @@ export default function App() {
         {viewing && <EntryView id={viewing} onClose={() => setViewing(null)} />}
         {sheet && <AddSheet {...sheet} onClose={text => { setSheet(null); if (text) changed(text) }} />}
         {seal && <Seal text={seal} onDone={hideSeal} />}
+        {toast && <button className="toast" onClick={() => { if (toast.entry) setViewing(toast.entry); setToast(null) }}><i />{toast.text}</button>}
       </div>
     </Ctx.Provider>
   )
