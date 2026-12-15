@@ -241,3 +241,4 @@ input[type=date]{min-height:44px;-webkit-appearance:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .login label{animation:rise .8s var(--ease) both}.login label:nth-of-type(1){animation-delay:.3s}.login label:nth-of-type(2){animation-delay:.4s}
 .login .btn{animation:rise .8s .5s var(--ease) both}
+.push-box{border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}.push-box small{line-height:1.6;letter-spacing:.08em}

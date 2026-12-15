@@ -3,12 +3,13 @@ import { supabase } from '../lib/supabase'
 import { fmt, CATEGORIES, localDay } from '../lib/format'
 import { useApp } from '../App'
 import { Confirm } from '../components/ui'
+import { pushState, turnOnPush } from '../lib/push'
 
 export default function Plans() {
   const { openAdd, openEntry, changed, version, me } = useApp()
   const [tab, setTab] = useState('bucket'), [cat, setCat] = useState('All')
   const [items, setItems] = useState([]), [goals, setGoals] = useState([]), [settings, setSettings] = useState({}), [members, setMembers] = useState([]), [notes, setNotes] = useState([])
-  const [burst, setBurst] = useState(null), [prompt, setPrompt] = useState(null), [del, setDel] = useState(null)
+  const [push, setPush] = useState(() => pushState()), [burst, setBurst] = useState(null), [prompt, setPrompt] = useState(null), [del, setDel] = useState(null)
   const load = async () => {
     const [b, g, s, m, n] = await Promise.all([
       supabase.from('bucket_items').select('*').order('created_at'),
@@ -66,6 +67,12 @@ export default function Plans() {
         <label>Name on the home screen<input defaultValue={settings.app_title || ''} onBlur={e => saveSettings({ app_title: e.target.value })} /></label>
         {members.filter(x => x.user_id === me).map(x => <label key={x.user_id}>Your name<input defaultValue={x.display_name}
           onBlur={async e => { if (e.target.value && e.target.value !== x.display_name) { await supabase.from('members').update({ display_name: e.target.value }).eq('user_id', me); changed('Name saved') } }} /></label>)}
+        <div className="push-box"><h5>Notifications</h5>
+          {push === 'granted' ? <small>On. You’ll hear about new notes, new memories, this-day photos and countdowns.</small>
+            : push === 'install-first' ? <small>Add this app to your Home Screen first (Share, then Add to Home Screen), then turn them on here.</small>
+            : push === 'denied' ? <small>Blocked in your phone’s settings. Allow notifications for S · A in Settings to turn them on.</small>
+            : push === 'unsupported' ? <small>This browser can’t show notifications.</small>
+            : <button className="btn" onClick={async () => { try { setPush(await turnOnPush()); changed('Notifications on') } catch (e) { alert('Couldn’t turn on notifications: ' + e.message) } }}>Turn on notifications</button>}</div>
         {notes.length > 0 && <><div className="sec">Our notes</div>{notes.map(n => <div key={n.id} className="note-row">
           <small>{members.find(x => x.user_id === n.from_user)?.display_name || ''} · {fmt(n.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}{!n.opened_at ? ' · not opened yet' : ''}</small>
           <p>{n.from_user === me || n.opened_at ? n.body : 'Sealed until they open it.'}</p></div>)}</>}

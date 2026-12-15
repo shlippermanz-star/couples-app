@@ -39,6 +39,7 @@ class Q {
   constructor(t) { this.t = t; this.f = []; this.op = 'select' }
   select(cols = '*') { this.cols = cols; if (this.op === 'select') this.op = 'select'; else this.ret = true; return this }
   insert(v) { this.op = 'insert'; this.v = v; return this }
+  upsert(v) { this.op = 'insert'; this.v = v; return this }
   update(v) { this.op = 'update'; this.v = v; return this }
   delete() { this.op = 'delete'; return this }
   eq(k, v) { this.f.push(r => r[k] === v); return this }
