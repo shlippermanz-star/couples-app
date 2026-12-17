@@ -6,7 +6,7 @@ const grad = (a, b, c) => { const cv = document.createElement('canvas'); cv.widt
   const gr = g.createRadialGradient(400, 100, 10, 300, 225, 500); gr.addColorStop(0, a); gr.addColorStop(.5, b); gr.addColorStop(1, c); g.fillStyle = gr; g.fillRect(0, 0, 600, 450); return cv.toDataURL('image/jpeg', .8) }
 function seed() {
   const files = {}, photos = [], d = new Date(), y = d.getFullYear(), md = d.toISOString().slice(5, 10)
-  const pal = [['#f3c9a0', '#c9766a', '#4b3350'], ['#dfe6e3', '#8fb8cc', '#9e8660'], ['#c9c08a', '#55704a', '#1f2f26'], ['#f0c7cf', '#9c5470', '#3a1f33'], ['#b9c6e6', '#4b5e9c', '#141a33'], ['#f2d3a0', '#c08350', '#4a2a1e']]
+  const pal = [['#eef2e8', '#a3b79d', '#3f5240'], ['#f4ecda', '#d2bf99', '#7d6a4f'], ['#dfe4d6', '#7a906c', '#4d5f45'], ['#ebe2cf', '#bfa983', '#6e5a40'], ['#e3e6dc', '#8d8b73', '#5c5a48'], ['#efe5d3', '#a98a68', '#4a3a2a']]
   const mk = (i, entry_id, taken_on, lat, lng) => { const path = `p${photos.length}.jpg`; files[path] = grad(...pal[i % 6]); photos.push({ id: uid(), path, entry_id, taken_on, lat, lng, created_by: ME, created_at: taken_on + 'T12:00:00Z' }) }
   const e1 = uid(), e2 = uid(), e3 = uid(), e4 = uid()
   const entries = [

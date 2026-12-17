@@ -1,33 +1,30 @@
-# Design: "Members' club"
+# Design
 
-Mood: a private members' club card. Dark, calm, expensive. Thin brass lines instead of boxes and shadows. One accent colour only.
+Picked by Sensei in December 2026, after several rounds of options (see project-files/design-options/ rounds 2 to 7).
 
-## Colour
-| Token | Hex | Use |
-|---|---|---|
-| --bg | #0F241D | page background (deep green) |
-| --bg-deep | #0A1A15 | behind sheets, inputs |
-| --panel | #132E25 | raised areas, map |
-| --ink | #EDE6D6 | main text |
-| --muted | #8FA198 | labels, secondary text |
-| --brass | #C9B27A | the single accent: active tab, numbers, buttons, lines |
-| --line | #C9B27A55 | hairline borders |
-| --line-soft | #C9B27A22 | row dividers |
+## Feel
+Simple and bold, with sharp corners (no rounded cards), 2px lines in place of shadows, and big serif numbers and titles. Each page does one job. The menu holds everything else.
+
+## Colours
+There are 10 colour schemes, all in `src/lib/themes.js`. Each person picks their own in Us > Colours or at the bottom of the menu, and the choice is saved on their phone. The default is **Sage classic**.
+Every scheme fills the same slots, and these become the CSS variables the styles use:
+- `--bg` page, `--panel` cards and inputs, `--ink` text, `--muted` small text
+- `--soft` pale blocks and chips, `--accent` buttons, ticks and active chips (`--on-accent` is the text on them)
+- `--block` the big header blocks on Home and the menu (`--on-block` and `--block-muted` for the text on them)
+- `--hi` highlighted text and links, `--line` borders
+- `--glob`/`--land` for the globe on a page, and `--dglob`/`--dland`/`--dpin` for the globe inside a header block
+
+Rule: no pink in the sage, olive, eucalyptus, walnut or pale sage schemes, and that includes placeholder photos.
 
 ## Type
-- Display: Gilda Display 400 (page titles 34px, card titles 18-24px, big numbers 40px)
-- Body/UI: Manrope 300/400/600, 14-16px
-- Small labels: Manrope 11px, uppercase, letter-spacing .12-.22em, --muted
+- Display: Gilda Display 400 for page titles (36px), the menu (34px), big numbers (40 to 108px) and card titles (20 to 30px).
+- Interface: Space Grotesk 400/500/700, 13 to 16px. Labels are sentence case, never all caps.
 
-## Shape and spacing
-- Radius: 4px on cards, 2px on photos and chips, 50% only on the + button and map pins
-- Borders: 1px --line. No drop shadows.
-- Page padding 18px. Gaps 10px in grids, 12px row padding.
-
-## Components
-- Bottom bar: HOME, JOURNAL, round brass-outlined +, ATLAS, PLANS. Active item in --brass.
-- Tabs inside a page: uppercase small labels, active one brass with 1px brass underline.
-- Chips: 1px --line, active chip filled brass with --bg text.
-- Bucket list checkbox: brass outlined diamond, filled when done.
-- Progress: 2px brass line on --line track.
-- Photo cards: photo top, Gilda title, meta row in small caps labels.
+## Layout
+- Top bar: a square menu button at top left and a square + at top right. The page name sits in small text between them.
+- Menu: a full-screen block-coloured panel with big serif page names, a one-line description of each, and colour swatches at the bottom.
+- Home: a block-coloured hero holding the date, both names, the days-together count, and the spinning globe cut off at the right edge. Under it: this-day photo rings by year, two cards (next countdown, To do progress), the latest memory, then actions.
+- This day: a framed photo with tap-through progress bars, a caption, and a year slider. Arrows move to the day before or after.
+- Travel: a spinnable d3 globe with pins. Tapping a pin spins to that place and shows a place card with 4 photos. There is also a list view.
+- To do: a progress bar, category chips, square tick boxes, and a "Can't decide?" card that links to Date ideas.
+- Date ideas: a pick card with a Spin button, a Love/OK/Skip grid with a column for each person, budget and time chips, season and To do toggles, and your own ideas. Saved for both of you in `settings.idea_prefs`.

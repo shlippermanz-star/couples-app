@@ -4,10 +4,13 @@ import { fmt, CATEGORIES, localDay } from '../lib/format'
 import { useApp } from '../App'
 import { Confirm } from '../components/ui'
 import { pushState, turnOnPush } from '../lib/push'
+import { Link } from 'react-router-dom'
+import ThemePicker from '../components/ThemePicker'
 
-export default function Plans() {
+// To do (bucket list), Goals and Us share this file; the menu opens each one as its own page.
+export default function Plans({ tab = 'bucket' }) {
   const { openAdd, openEntry, changed, version, me } = useApp()
-  const [tab, setTab] = useState('bucket'), [cat, setCat] = useState('All')
+  const [cat, setCat] = useState('All')
   const [items, setItems] = useState([]), [goals, setGoals] = useState([]), [settings, setSettings] = useState({}), [members, setMembers] = useState([]), [notes, setNotes] = useState([])
   const [push, setPush] = useState(() => pushState()), [burst, setBurst] = useState(null), [prompt, setPrompt] = useState(null), [del, setDel] = useState(null)
   const load = async () => {
@@ -36,10 +39,9 @@ export default function Plans() {
   const counts = Object.fromEntries(CATEGORIES.map(c => [c, items.filter(i => i.category === c).length]))
   return (
     <div className="page">
-      <header className="hd"><h1>{tab === 'goals' ? 'Goals' : tab === 'us' ? 'Us' : 'Someday'}</h1>
-        <small>{items.filter(i => i.done_on).length} of {items.length} done · {goals.length} goals</small></header>
-      <div className="tabs">{[['bucket', 'Bucket list'], ['goals', 'Goals'], ['us', 'Us']].map(([k, l]) =>
-        <button key={k} className={k === tab ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <header className="hd"><h1>{tab === 'goals' ? 'Goals' : tab === 'us' ? 'Us' : 'To do'}</h1>
+        <small>{tab === 'bucket' ? `Things we want to do together · ${items.filter(i => i.done_on).length} of ${items.length} done` : tab === 'goals' ? `${goals.length} goal${goals.length === 1 ? '' : 's'}` : 'Names, colours, notes and notifications'}</small></header>
+      {tab === 'bucket' && items.length > 0 && <div className="tr thick"><i style={{ '--w': items.filter(i => i.done_on).length / items.length * 100 + '%' }} /></div>}
       {tab === 'bucket' && <>
         <div className="chips">{['All', ...CATEGORIES].map(c => <button key={c} className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>{c}{c !== 'All' && counts[c] ? ` ${counts[c]}` : ''}</button>)}</div>
         {!items.length && <button className="emptyline big" onClick={() => openAdd({ kind: 'bucket' })}>Nothing here yet. <u>Add the first thing you want to do together</u></button>}
@@ -51,6 +53,8 @@ export default function Plans() {
                 <small>{i.done_on ? `Done ${fmt(i.done_on)}${i.entry_id ? ' · see the memory' : ''}` : i.target || ''}</small></div>
               <button className="more" aria-label="Delete" onClick={() => setDel({ table: 'bucket_items', id: i.id, title: i.title })}>×</button>
             </div>))}</section>)}</div>
+        <Link to="/ideas" className="card block decide"><div><b>Can’t decide?</b><small>Open Date ideas and spin for one.</small></div><span className="btn sm inv">Date ideas</span></Link>
+        <small className="hint center">Ticking one off asks for photos and turns it into a memory.</small>
       </>}
       {tab === 'goals' && <div className="stagger">
         {!goals.length && <button className="emptyline big" onClick={() => openAdd({ kind: 'goal' })}>No goals yet. <u>Set one, like saving for a trip</u></button>}
@@ -67,6 +71,7 @@ export default function Plans() {
         <label>Name on the home screen<input defaultValue={settings.app_title || ''} onBlur={e => saveSettings({ app_title: e.target.value })} /></label>
         {members.filter(x => x.user_id === me).map(x => <label key={x.user_id}>Your name<input defaultValue={x.display_name}
           onBlur={async e => { if (e.target.value && e.target.value !== x.display_name) { await supabase.from('members').update({ display_name: e.target.value }).eq('user_id', me); changed('Name saved') } }} /></label>)}
+        <div className="field">Colours<small className="hint">Switch any time. Saved on this phone, so you can each have your own.</small><ThemePicker /></div>
         <div className="push-box"><h5>Notifications</h5>
           {push === 'granted' ? <small>On. You’ll hear about new notes, new memories, this-day photos and countdowns.</small>
             : push === 'install-first' ? <small>Add this app to your Home Screen first (Share, then Add to Home Screen), then turn them on here.</small>

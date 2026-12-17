@@ -1,6 +1,6 @@
 // Keeps a copy of the app's screens and fonts on the phone so it opens instantly.
 // Your data always comes fresh from the database; photos are kept once seen.
-const CACHE = 'sa-v3', PHOTOS = 'sa-photos'
+const CACHE = 'sa-v4', PHOTOS = 'sa-photos'
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png']))) })
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== PHOTOS).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {

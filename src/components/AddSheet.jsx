@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { CATEGORIES, localDay } from '../lib/format'
 import PlaceInput from './PlaceInput'
 
-const KINDS = [['date', 'A date'], ['memory', 'A memory'], ['photos', 'Photos'], ['bucket', 'Bucket list'], ['goal', 'A goal'], ['countdown', 'Countdown'], ['note', 'Love note']]
+const KINDS = [['date', 'A date'], ['memory', 'A memory'], ['photos', 'Photos'], ['bucket', 'To do'], ['goal', 'A goal'], ['countdown', 'Countdown'], ['note', 'Love note']]
 const today = () => localDay()
 
 // One sheet for adding everything. Pass `entry` to edit a date/memory, or `bucket` to turn a ticked-off idea into a memory.
@@ -37,7 +37,7 @@ export default function AddSheet({ kind: startKind, entry, bucket, title: startT
         msg = `${files.length} photo${files.length > 1 ? 's' : ''} added`
       } else if (kind === 'bucket') {
         setBusy('Saving'); const { error } = await supabase.from('bucket_items').insert({ title: f.title, category: f.category, target: f.target || null }); if (error) throw error
-        msg = 'Added to someday'
+        msg = 'Added to To do'
       } else if (kind === 'countdown') {
         setBusy('Saving'); const { error } = await supabase.from('countdowns').insert({ title: f.title, on_date: f.on_date }); if (error) throw error
         msg = 'Counting down'

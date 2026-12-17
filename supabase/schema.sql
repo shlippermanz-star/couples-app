@@ -172,3 +172,6 @@ begin
 end $$;
 revoke execute on function daily_push() from public, anon, authenticated;
 select cron.schedule('daily-push', '0 14 * * *', 'select public.daily_push()');
+
+-- Date ideas page: both people's Love/OK/Skip grid, filters, hidden and custom ideas
+alter table settings add column if not exists idea_prefs jsonb not null default '{}'::jsonb;
